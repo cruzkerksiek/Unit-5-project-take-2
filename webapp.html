@@ -1,0 +1,1689 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A colorful first-person arcade shooter starring seven animal champions with unique fantasy blasters.">
+    <title>Safari Showdown | Animal Arena Shooter</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --ink: #f7f4e8;
+            --muted: #bac6b0;
+            --panel: #172a28;
+            --panel-light: #213b35;
+            --line: #456056;
+            --lime: #c4e66d;
+            --orange: #ffad59;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            overflow: hidden;
+            background: radial-gradient(ellipse at 50% -20%, #476657, #132421 66%);
+            color: var(--ink);
+            font-family: "Trebuchet MS", Arial, sans-serif;
+        }
+
+        button, select { font: inherit; }
+
+        .app-shell {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            min-height: 0;
+            flex-direction: column;
+            gap: 9px;
+            margin: 0;
+            padding: 12px 14px 10px;
+        }
+
+        .masthead {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 16px;
+            flex: 0 0 auto;
+            margin-bottom: 0;
+        }
+
+        .eyebrow {
+            margin: 0 0 5px;
+            color: var(--lime);
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+
+        h1, h2, p { margin-top: 0; }
+
+        h1 {
+            margin-bottom: 4px;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: clamp(1.9rem, 4vw, 2.8rem);
+            line-height: 1;
+            letter-spacing: -0.04em;
+        }
+
+        .subtitle { margin: 0; color: var(--muted); }
+
+        .back-link {
+            display: inline-block;
+            padding: 9px 13px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            color: var(--ink);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        button.back-link { background: transparent; cursor: pointer; }
+
+        .back-link:hover { border-color: var(--lime); color: var(--lime); }
+        .header-actions { display: flex; align-items: center; gap: 8px; }
+
+        .setup-bar, .panel {
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: rgba(23, 42, 40, 0.94);
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.18);
+        }
+
+        .setup-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex: 0 0 auto;
+            margin-bottom: 0;
+            padding: 8px 12px;
+        }
+
+        .picker { display: flex; align-items: center; gap: 10px; }
+        .picker label { color: var(--muted); font-size: 0.9rem; }
+
+        select {
+            min-width: 210px;
+            padding: 9px 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #10201d;
+            color: var(--ink);
+        }
+
+        .primary-button, .secondary-button, .touch-button {
+            border: 0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 800;
+            transition: transform 120ms ease, filter 120ms ease;
+        }
+
+        .primary-button:hover, .secondary-button:hover, .touch-button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+        .primary-button:active, .secondary-button:active, .touch-button:active { transform: translateY(1px); }
+
+        .primary-button {
+            padding: 10px 18px;
+            background: var(--lime);
+            color: #17251d;
+        }
+
+        .secondary-button {
+            padding: 10px 15px;
+            background: var(--orange);
+            color: #2c1c12;
+        }
+
+        .game-layout {
+            display: grid;
+            flex: 1 1 auto;
+            min-height: 0;
+            grid-template-columns: minmax(0, 1fr) 265px;
+            align-items: stretch;
+            gap: 10px;
+        }
+
+        .arena-panel { position: relative; display: flex; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden; padding: 7px; }
+
+        canvas {
+            display: block;
+            flex: 1 1 auto;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            border-radius: 9px;
+            background: linear-gradient(to bottom, #9fd3ce 0 42%, #718d61 42% 47%, #b8a56f 47% 100%);
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .aim-reticle {
+            position: absolute;
+            left: 50%;
+            top: calc(50% + 13px);
+            z-index: 2;
+            width: 38px;
+            height: 38px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        .aim-reticle::before, .aim-reticle::after {
+            position: absolute;
+            content: "";
+            background: #fff;
+            box-shadow: 0 0 0 2px rgba(9, 20, 17, 0.9);
+        }
+        .aim-reticle::before { top: 17px; left: 2px; width: 34px; height: 3px; }
+        .aim-reticle::after { top: 2px; left: 17px; width: 3px; height: 34px; }
+        .aim-reticle.hit::before, .aim-reticle.hit::after { background: #d9ff54; }
+        .aim-reticle.miss::before, .aim-reticle.miss::after { background: #ffbf57; }
+        .game-announcement {
+            position: absolute;
+            top: 38%;
+            left: 50%;
+            z-index: 2;
+            transform: translate(-50%, -50%);
+            color: #f5ff9a;
+            font: 900 clamp(2.5rem, 9vw, 6rem)/1 Georgia, serif;
+            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85), 0 0 20px rgba(0, 0, 0, 0.7);
+            pointer-events: none;
+        }
+
+        .shot-feedback {
+            position: absolute;
+            top: 58px;
+            left: 50%;
+            z-index: 1;
+            transform: translateX(-50%);
+            padding: 7px 13px;
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            border-radius: 999px;
+            background: rgba(13, 27, 23, 0.82);
+            color: #fff;
+            font: 800 0.78rem/1.1 Trebuchet MS, sans-serif;
+            letter-spacing: 0.08em;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 100ms ease;
+        }
+        .shot-feedback.visible { opacity: 1; }
+        .shot-feedback.hit { color: #eaff86; border-color: #eaff86; }
+        .shot-feedback.miss { color: #ffd080; border-color: #ffd080; }
+
+        .arena-topline {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            flex: 0 0 auto;
+            padding: 7px 7px 10px;
+            color: var(--muted);
+            font-size: 0.82rem;
+        }
+
+        .arena-topline strong { color: var(--lime); }
+
+        .overlay {
+            position: absolute;
+            inset: 39px 7px 7px;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            border-radius: 9px;
+            background: rgba(8, 18, 17, 0.74);
+            text-align: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .overlay[hidden] { display: none; }
+
+        .overlay-card { max-width: 480px; }
+        .overlay-icon { margin-bottom: 8px; color: var(--lime); font-size: 0.95rem; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase; }
+        .overlay h2 { margin-bottom: 8px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.7rem, 4vw, 2.6rem); }
+        .overlay p { color: #d7dfd2; line-height: 1.55; }
+        .overlay .primary-button, .overlay .secondary-button { margin-top: 6px; }
+
+        .sidebar { display: grid; min-height: 0; grid-template-rows: auto 1fr; gap: 10px; overflow: auto; }
+        .panel { padding: 16px; }
+        .panel h2 { margin-bottom: 10px; font-size: 1rem; letter-spacing: 0.03em; }
+
+        .loadout-icon { display: grid; width: 52px; height: 52px; place-items: center; border: 2px solid #6b8252; border-radius: 14px; background: #263d36; color: var(--lime); font-size: 1.05rem; font-weight: 900; letter-spacing: 0.04em; }
+        .loadout-name { margin: 4px 0; color: var(--lime); font-family: Georgia, "Times New Roman", serif; font-size: 1.4rem; }
+        .weapon-name { margin: 0 0 7px; color: var(--orange); font-weight: 800; }
+        .weapon-description, .helper-text { margin: 0; color: var(--muted); font-size: 0.87rem; line-height: 1.5; }
+
+        .score-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+        .score-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px; border-radius: 7px; background: rgba(255, 255, 255, 0.045); color: var(--muted); font-size: 0.86rem; }
+        .score-list li.player-score { color: var(--ink); outline: 1px solid #809b4e; background: rgba(196, 230, 109, 0.1); }
+        .score-name { display: flex; align-items: center; gap: 7px; }
+        .animal-mark { display: inline-grid; width: 27px; height: 23px; place-items: center; border-radius: 6px; background: #30483d; color: var(--lime); font-size: 0.62rem; font-weight: 900; }
+        .score-points { color: var(--lime); font-weight: 900; font-variant-numeric: tabular-nums; }
+
+        .legend { display: flex; flex-wrap: wrap; gap: 7px 12px; margin-top: 11px; color: var(--muted); font-size: 0.8rem; }
+        .legend span { display: inline-flex; align-items: center; gap: 5px; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); }
+        .dot.out { background: #84918b; }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex: 0 0 auto;
+            margin-top: 0;
+            padding: 8px 12px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: rgba(23, 42, 40, 0.8);
+            color: var(--muted);
+            font-size: 0.86rem;
+        }
+
+        .keycap { display: inline-block; min-width: 25px; margin: 0 2px; padding: 2px 6px; border: 1px solid #688073; border-radius: 5px; background: #263d36; color: var(--ink); text-align: center; font-weight: 800; }
+
+        .touch-controls { display: grid; flex: 0 0 auto; grid-template-columns: repeat(3, 52px) 1fr 52px; align-items: center; justify-content: center; gap: 7px; margin-top: 0; }
+        .touch-button { min-height: 46px; background: #355248; color: var(--ink); touch-action: none; user-select: none; }
+        .touch-button:not(.fire) { padding: 3px; font-size: 0.62rem; }
+        .touch-button.fire { min-height: 54px; background: var(--lime); color: #17251d; }
+        .touch-button.up { grid-column: 2; }
+        .touch-button.left { grid-column: 1; grid-row: 2; }
+        .touch-button.down { grid-column: 2; grid-row: 2; }
+        .touch-button.right { grid-column: 3; grid-row: 2; }
+        .touch-button.fire { grid-column: 5; grid-row: 1 / span 2; }
+
+        .page-note { flex: 0 0 auto; margin: 0 2px; color: #9eafa2; font-size: 0.72rem; line-height: 1.3; }
+
+        @media (max-width: 900px) {
+            .game-layout { grid-template-columns: minmax(0, 1fr) 225px; }
+        }
+
+        @media (max-width: 680px) {
+            .app-shell { gap: 7px; padding: 8px; }
+            .masthead { align-items: center; }
+            .subtitle { display: none; }
+            .header-actions { gap: 5px; }
+            .back-link { padding: 7px 8px; font-size: 0.72rem; }
+            .game-layout { grid-template-columns: minmax(0, 1fr); }
+            .sidebar { display: none; }
+            .setup-bar { flex-direction: row; align-items: center; padding: 6px 8px; }
+            .picker { flex-direction: row; align-items: center; gap: 6px; }
+            .picker label { font-size: 0.75rem; }
+            select { min-width: 0; width: auto; padding: 7px; }
+            .setup-bar .primary-button { width: auto; padding: 8px 11px; font-size: 0.78rem; }
+            .controls { display: none; }
+            .overlay { inset: 38px 7px 7px; padding: 10px; }
+            .overlay-message { font-size: 0.86rem; }
+            .touch-controls { grid-template-columns: repeat(3, 44px) 1fr 60px; gap: 5px; }
+            .touch-button { min-height: 38px; }
+            .touch-button.fire { min-height: 46px; }
+            .page-note { font-size: 0.64rem; }
+        }
+
+        @media (max-width: 410px) {
+            .arena-topline { font-size: 0.72rem; }
+            .picker label { max-width: 95px; line-height: 1.1; }
+            .back-link { font-size: 0; }
+            a.back-link::after { content: "Scratch page"; font-size: 0.72rem; }
+            #fullscreen-button::after { content: "FS"; font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <header class="masthead">
+            <div>
+                <p class="eyebrow">A friendly first-person arena game</p>
+                <h1>Safari Showdown</h1>
+                <p class="subtitle">Blast your way to the top of the savanna scoreboard.</p>
+            </div>
+            <div class="header-actions">
+                <button class="back-link" id="sound-button" type="button" aria-pressed="true">Sound: On</button>
+                <button class="back-link" id="fullscreen-button" type="button" aria-label="Enter or exit fullscreen mode">Fullscreen</button>
+                <a class="back-link" href="scratchpage.html">Back to my scratch page</a>
+            </div>
+        </header>
+
+        <section class="setup-bar" aria-label="Game setup">
+            <div class="picker">
+                <label for="animal-picker">Choose your animal champion</label>
+                <select id="animal-picker">
+                    <option value="elephant">Elephant</option>
+                    <option value="jaguar">Jaguar</option>
+                    <option value="gorilla">Gorilla</option>
+                    <option value="giraffe">Giraffe</option>
+                    <option value="lion">Lion</option>
+                    <option value="ostrich">Ostrich</option>
+                    <option value="hippo">Hippo</option>
+                </select>
+            </div>
+            <button class="primary-button" id="start-button" type="button">Start the match</button>
+        </section>
+
+        <main class="game-layout">
+            <section class="panel arena-panel" aria-label="Game arena">
+                <div class="arena-topline">
+                    <span>ROUND <strong id="round-number">1</strong></span>
+                    <span><strong id="alive-count">7</strong> champions in the arena</span>
+                    <span id="round-status">READY</span>
+                </div>
+                <canvas id="arena" width="1000" height="600" tabindex="0" aria-label="First-person view of the Safari Showdown animal arena shooter"></canvas>
+                <div class="aim-reticle" id="aim-reticle" aria-hidden="true"></div>
+                <div class="game-announcement" id="game-announcement" aria-live="polite"></div>
+                <div class="shot-feedback" id="shot-feedback" aria-live="polite"></div>
+                <div class="overlay" id="game-overlay">
+            <div class="overlay-card">
+                        <div class="overlay-icon" id="overlay-icon">SAFARI SHOWDOWN</div>
+                        <p class="eyebrow" id="overlay-eyebrow">Pick your champion</p>
+                        <h2 id="overlay-title">Ready for the arena?</h2>
+                        <p id="overlay-message" class="overlay-message">Choose an animal and start the match. Each champion has one life per round. Land a shot to knock a rival out; the last champion in the arena earns a round win. First to five wins takes the trophy.</p>
+                        <button class="primary-button" id="overlay-button" type="button">Enter the arena</button>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="sidebar">
+                <section class="panel loadout-panel" aria-live="polite">
+                    <h2>YOUR LOADOUT</h2>
+                    <div class="loadout-icon" id="loadout-icon">EL</div>
+                    <p class="loadout-name" id="loadout-name">Elephant</p>
+                    <p class="weapon-name" id="weapon-name">Trunk Pulse Cannon</p>
+                    <p class="weapon-description" id="weapon-description">A wide, close-range burst. Best when a rival is nearby.</p>
+                </section>
+                <section class="panel scores-panel">
+                    <h2>FIRST TO 5 ROUND WINS</h2>
+                    <ul class="score-list" id="score-list"></ul>
+                    <div class="legend"><span><i class="dot"></i>In arena</span><span><i class="dot out"></i>Knocked out this round</span></div>
+                </section>
+            </aside>
+        </main>
+
+        <div class="controls" aria-label="Keyboard controls">
+            <span><b>Move</b> <i class="keycap">W</i><i class="keycap">A</i><i class="keycap">S</i><i class="keycap">D</i></span>
+            <span><b>Aim</b> move the mouse pointer over the arena; use Left and Right Arrow keys to turn</span>
+            <span><b>Fire</b> click arena or press <i class="keycap">SPACE</i></span>
+        </div>
+        <div class="touch-controls" aria-label="Touch controls">
+            <button class="touch-button up" data-key="w" aria-label="Move forward">UP</button>
+            <button class="touch-button left" data-key="a" aria-label="Move left">LEFT</button>
+            <button class="touch-button down" data-key="s" aria-label="Move backward">DOWN</button>
+            <button class="touch-button right" data-key="d" aria-label="Move right">RIGHT</button>
+            <button class="touch-button fire" id="touch-fire" aria-label="Fire weapon">FIRE!</button>
+        </div>
+        <p class="page-note">This is a stylized arcade shooter with fantasy blasters, light rain, and cartoon red hit splashes. Each champion has one life per round and sits out after being knocked out.</p>
+    </div>
+
+    <script type="importmap">
+        { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+    </script>
+    <script type="module">
+        import * as THREE from "three";
+        (() => {
+            "use strict";
+
+            const animals = [
+                { id: "elephant", name: "Elephant", badge: "EL", color: "#8f9fa2", weapon: "Trunk Pulse Cannon", description: "A broad, close-range energy burst. Best when a rival is nearby.", range: 8.5, cone: 0.24, cooldown: 0.48, style: "wide" },
+                { id: "jaguar", name: "Jaguar", badge: "JA", color: "#d59a42", weapon: "Snap-shot Blaster", description: "A quick, accurate energy bolt with excellent reach.", range: 22, cone: 0.045, cooldown: 0.42, style: "precise" },
+                { id: "gorilla", name: "Gorilla", badge: "GO", color: "#555866", weapon: "Twin Ricochet Cannons", description: "A pair of sturdy launchers for rapid, medium-range bursts.", range: 15, cone: 0.11, cooldown: 0.58, style: "steady" },
+                { id: "giraffe", name: "Giraffe", badge: "GI", color: "#c38c38", weapon: "Canopy Longshot", description: "A slow, precise energy bolt that reaches across the arena.", range: 25, cone: 0.03, cooldown: 0.62, style: "precise" },
+                { id: "lion", name: "Lion", badge: "LI", color: "#c97a35", weapon: "Royal Roar Cannon", description: "A broad sonic pulse that works best up close.", range: 7.5, cone: 0.3, cooldown: 0.55, style: "wide" },
+                { id: "ostrich", name: "Ostrich", badge: "OS", color: "#655347", weapon: "Featherburst Repeater", description: "A fast fan of glowing feather-shaped bolts.", range: 11, cone: 0.17, cooldown: 0.34, style: "rapid", speed: 2 },
+                { id: "hippo", name: "Hippo", badge: "HI", color: "#897b95", weapon: "Tidal Pulse Blaster", description: "A slow-moving champion with a rapid, wide pulse blaster.", range: 12, cone: 0.15, cooldown: 0.07, style: "wide", speed: 0.68 }
+            ];
+
+            const canvas = document.getElementById("arena");
+            const arenaPanel = document.querySelector(".arena-panel");
+            let renderer = null;
+            let scene = null;
+            let camera = null;
+            let weaponModel = null;
+            let rainMesh = null;
+            let rainDrops = [];
+            let rainLastTime = 0;
+            const aimRaycaster = new THREE.Raycaster();
+            const aimPoint = new THREE.Vector2(0, 0);
+            const fighterModels = new Map();
+            const effectModels = new Map();
+            const obstacleMeshes = [];
+            const picker = document.getElementById("animal-picker");
+            const startButton = document.getElementById("start-button");
+            const overlay = document.getElementById("game-overlay");
+            const overlayButton = document.getElementById("overlay-button");
+            const keys = new Set();
+            const ARENA_RADIUS = 42;
+
+            let fighters = [];
+            const arenaObstacles = [];
+            let player = null;
+            let scores = Object.fromEntries(animals.map((animal) => [animal.id, 0]));
+            let round = 1;
+            let phase = "ready";
+            let countdown = 0;
+            let gracePeriod = 0;
+            let lastTime = 0;
+            let lastHud = 0;
+            let effects = [];
+            let feedMessage = "Choose a champion to begin";
+            let audioContext = null;
+            let soundEnabled = true;
+            let countdownStep = 4;
+            let shotFlash = 0;
+            let hitFlash = 0;
+            let missFlash = 0;
+            let feedbackTimer = 0;
+            let knockoutFlash = 0;
+            let gameLoopStarted = false;
+
+            function resizeArena() {
+                const rect = canvas.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const width = Math.max(1, Math.round(rect.width));
+                const height = Math.max(1, Math.round(rect.height));
+                if (renderer && camera) {
+                    renderer.setSize(width, height, false);
+                    camera.aspect = width / height;
+                    camera.updateProjectionMatrix();
+                }
+                centerAimReticle();
+            }
+
+            function centerAimReticle() {
+                const canvasRect = canvas.getBoundingClientRect();
+                const panelRect = arenaPanel.getBoundingClientRect();
+                ui.reticle.style.left = `${canvasRect.left + canvasRect.width / 2 - panelRect.left}px`;
+                ui.reticle.style.top = `${canvasRect.top + canvasRect.height / 2 - panelRect.top}px`;
+                canvas.style.cursor = "crosshair";
+            }
+
+            function aimAtPointer(event) {
+                const canvasRect = canvas.getBoundingClientRect();
+                const panelRect = arenaPanel.getBoundingClientRect();
+                const pointerX = Math.max(canvasRect.left, Math.min(canvasRect.right, event.clientX));
+                const pointerY = Math.max(canvasRect.top, Math.min(canvasRect.bottom, event.clientY));
+                ui.reticle.style.left = `${pointerX - panelRect.left}px`;
+                ui.reticle.style.top = `${pointerY - panelRect.top}px`;
+                canvas.style.cursor = "none";
+            }
+
+            function getAudioContext() {
+                if (!soundEnabled) return null;
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return null;
+                try {
+                    if (!audioContext) audioContext = new AudioContextClass();
+                    if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
+                    return audioContext;
+                } catch (error) {
+                    console.warn("Audio effects are unavailable in this browser:", error);
+                    return null;
+                }
+            }
+
+            function playTone(startFrequency, endFrequency, duration, volume = 0.035, type = "sine", delay = 0) {
+                const audio = getAudioContext();
+                if (!audio) return;
+                const start = audio.currentTime + delay;
+                const oscillator = audio.createOscillator();
+                const gain = audio.createGain();
+                oscillator.type = type;
+                oscillator.frequency.setValueAtTime(startFrequency, start);
+                oscillator.frequency.exponentialRampToValueAtTime(Math.max(35, endFrequency), start + duration);
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.exponentialRampToValueAtTime(volume, start + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+                oscillator.connect(gain);
+                gain.connect(audio.destination);
+                oscillator.start(start);
+                oscillator.stop(start + duration + 0.02);
+            }
+
+            function playSound(kind, quiet = false) {
+                const volume = quiet ? 0.012 : 0.04;
+                if (kind === "shot") playTone(510, 150, 0.12, volume, "triangle");
+                if (kind === "hit") playTone(780, 1120, 0.16, volume, "sine");
+                if (kind === "knockout") {
+                    playTone(420, 210, 0.2, volume, "triangle");
+                    playTone(300, 160, 0.22, volume * 0.7, "sine", 0.1);
+                }
+                if (kind === "countdown") playTone(620, 480, 0.11, volume * 0.75, "sine");
+                if (kind === "round-win" || kind === "match-win") {
+                    [523, 659, 784].forEach((frequency, index) => playTone(frequency, frequency * 1.22, 0.2, volume, "sine", index * 0.13));
+                    if (kind === "match-win") playTone(1046, 1318, 0.3, volume, "sine", 0.42);
+                }
+            }
+
+            function ensureGameLoop() {
+                if (gameLoopStarted) return;
+                gameLoopStarted = true;
+                window.setInterval(() => frame(Date.now()), 1000 / 60);
+            }
+
+            const ui = {
+                overlayButton,
+                overlayIcon: document.getElementById("overlay-icon"),
+                overlayEyebrow: document.getElementById("overlay-eyebrow"),
+                overlayTitle: document.getElementById("overlay-title"),
+                overlayMessage: document.getElementById("overlay-message"),
+                shotFeedback: document.getElementById("shot-feedback"),
+                reticle: document.getElementById("aim-reticle"),
+                announcement: document.getElementById("game-announcement"),
+                round: document.getElementById("round-number"),
+                alive: document.getElementById("alive-count"),
+                status: document.getElementById("round-status"),
+                scoreList: document.getElementById("score-list"),
+                loadoutIcon: document.getElementById("loadout-icon"),
+                loadoutName: document.getElementById("loadout-name"),
+                weaponName: document.getElementById("weapon-name"),
+                weaponDescription: document.getElementById("weapon-description")
+            };
+
+            function material(color, roughness = 0.78) {
+                return new THREE.MeshStandardMaterial({ color, roughness, flatShading: true });
+            }
+
+            function addMesh(parent, geometry, mat, x, y, z, sx = 1, sy = 1, sz = 1) {
+                const mesh = new THREE.Mesh(geometry, mat);
+                mesh.position.set(x, y, z);
+                mesh.scale.set(sx, sy, sz);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                parent.add(mesh);
+                return mesh;
+            }
+
+            function makeLabel(text, color = "#fff4d1") {
+                const labelCanvas = document.createElement("canvas");
+                labelCanvas.width = 512;
+                labelCanvas.height = 112;
+                const labelContext = labelCanvas.getContext("2d");
+                labelContext.fillStyle = "rgba(15, 30, 25, 0.88)";
+                labelContext.fillRect(8, 8, 496, 96);
+                labelContext.strokeStyle = "rgba(221, 239, 161, 0.85)";
+                labelContext.lineWidth = 5;
+                labelContext.strokeRect(8, 8, 496, 96);
+                labelContext.fillStyle = color;
+                labelContext.font = "bold 42px Trebuchet MS, Arial, sans-serif";
+                labelContext.textAlign = "center";
+                labelContext.textBaseline = "middle";
+                labelContext.fillText(text, 256, 56, 470);
+                const texture = new THREE.CanvasTexture(labelCanvas);
+                texture.colorSpace = THREE.SRGBColorSpace;
+                const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false }));
+                sprite.scale.set(2.2, 0.48, 1);
+                return sprite;
+            }
+
+            function createAnimalModel(fighter) {
+                const animal = fighter.animal;
+                const root = new THREE.Group();
+                const hitMeshes = [];
+                const addHitMesh = (parent, ...args) => {
+                    const mesh = addMesh(parent, ...args);
+                    hitMeshes.push(mesh);
+                    return mesh;
+                };
+                const coat = material(animal.color);
+                const dark = material("#493b32");
+                const cream = material("#f0d6a1");
+                const black = material("#201b19", 0.35);
+                const eye = material("#fff7df", 0.35);
+                const bodyScale = animal.id === "hippo" ? [1.34, 0.86, 1.4]
+                    : animal.id === "gorilla" ? [1.22, 1.12, 1.12]
+                    : animal.id === "elephant" ? [1.28, 1.08, 1.34]
+                    : animal.id === "giraffe" ? [0.82, 0.9, 1.2]
+                    : animal.id === "ostrich" ? [0.78, 1.02, 1.18]
+                    : animal.id === "jaguar" ? [0.98, 0.88, 1.32]
+                    : [1.08, 0.94, 1.28];
+                addHitMesh(root, new THREE.SphereGeometry(0.62, 22, 16), coat, 0, 0.98, 0, ...bodyScale);
+                const chestColor = animal.id === "lion" ? "#e8bd76"
+                    : animal.id === "jaguar" ? "#e2bd7c"
+                    : animal.id === "elephant" ? "#aeb1a9"
+                    : animal.id === "gorilla" ? "#45464d"
+                    : animal.id === "giraffe" ? "#d9aa49"
+                    : animal.id === "ostrich" ? "#9d876b"
+                    : "#766e7c";
+                addHitMesh(root, new THREE.SphereGeometry(0.43, 16, 12), material(chestColor), 0, 0.85, 0.53, 0.84, 0.92, 0.42);
+                const headY = animal.id === "giraffe" ? 2.62 : animal.id === "ostrich" ? 2.35 : animal.id === "elephant" ? 1.78 : animal.id === "hippo" ? 1.48 : animal.id === "lion" ? 1.72 : animal.id === "gorilla" ? 1.72 : 1.62;
+                const head = new THREE.Group();
+                head.position.set(0, headY, 0.58);
+                root.add(head);
+                const headScale = animal.id === "ostrich" ? [0.75, 0.82, 0.8] : animal.id === "giraffe" ? [0.9, 1.05, 0.85] : [1, 0.95, 0.9];
+                addHitMesh(head, new THREE.SphereGeometry(0.43, 20, 14), coat, 0, 0, 0.12, ...headScale);
+                addMesh(head, new THREE.SphereGeometry(0.07, 10, 8), eye, -0.19, 0.1, 0.44);
+                addMesh(head, new THREE.SphereGeometry(0.07, 10, 8), eye, 0.19, 0.1, 0.44);
+                addMesh(head, new THREE.SphereGeometry(0.035, 8, 6), black, -0.19, 0.1, 0.5);
+                addMesh(head, new THREE.SphereGeometry(0.035, 8, 6), black, 0.19, 0.1, 0.5);
+                if (!["elephant", "hippo", "ostrich"].includes(animal.id)) {
+                    const muzzleColor = animal.id === "gorilla" ? "#51413a" : animal.id === "lion" ? "#f1d194" : "#e8d2a5";
+                    addMesh(head, new THREE.SphereGeometry(0.23, 14, 10), material(muzzleColor), 0, -0.2, 0.46, 1.08, 0.72, 0.72);
+                    addMesh(head, new THREE.SphereGeometry(0.075, 10, 8), black, 0, -0.1, 0.63);
+                }
+                if (["gorilla", "hippo", "ostrich"].includes(animal.id)) {
+                    addMesh(head, new THREE.SphereGeometry(0.16, 10, 8), coat, -0.34, 0.26, -0.01, 1, 1.15, 0.52);
+                    addMesh(head, new THREE.SphereGeometry(0.16, 10, 8), coat, 0.34, 0.26, -0.01, 1, 1.15, 0.52);
+                }
+
+                // Give each species its own leg count and proportions.
+                const legHeight = animal.id === "ostrich" ? 1.42 : animal.id === "giraffe" ? 1.18 : animal.id === "hippo" ? 0.42 : animal.id === "elephant" ? 0.66 : animal.id === "gorilla" ? 0.48 : 0.62;
+                const legRadius = animal.id === "elephant" || animal.id === "hippo" ? 0.2 : animal.id === "gorilla" ? 0.17 : animal.id === "ostrich" || animal.id === "giraffe" ? 0.095 : 0.14;
+                const legGeo = new THREE.CylinderGeometry(legRadius * 0.9, legRadius * 1.2, legHeight, 14);
+                const legMaterial = animal.id === "ostrich" ? material("#78665e") : coat;
+                const legs = [];
+                const legPositions = animal.id === "ostrich" ? [[-0.2, -0.12], [0.2, -0.12]]
+                    : animal.id === "gorilla" ? [[-0.34, 0.02], [0.34, 0.02]]
+                    : [[-0.4, -0.48], [0.4, -0.48], [-0.4, 0.48], [0.4, 0.48]];
+                for (const [x, z] of legPositions) {
+                    const leg = addMesh(root, legGeo, legMaterial, x, legHeight / 2 + 0.08, z);
+                    legs.push(leg);
+                    hitMeshes.push(leg);
+                    if (animal.id === "ostrich") {
+                        hitMeshes.push(addMesh(root, new THREE.SphereGeometry(0.13, 10, 7), dark, x, 0.1, z + 0.12, 1.0, 0.6, 1.9));
+                        for (const toeOffset of [-0.075, 0.075]) {
+                            const toe = addMesh(root, new THREE.CapsuleGeometry(0.045, 0.2, 3, 6), legMaterial, x + toeOffset, 0.07, z + 0.29);
+                            toe.rotation.x = Math.PI / 2;
+                        }
+                    } else {
+                        hitMeshes.push(addMesh(root, new THREE.SphereGeometry(animal.id === "elephant" || animal.id === "hippo" ? 0.21 : 0.16, 10, 7), dark, x, 0.12, z + 0.02, 1.15, 0.65, 1.3));
+                    }
+                }
+                root.userData.legs = legs;
+                root.userData.arms = [];
+
+                // Build a distinct silhouette and face for each species from 3D meshes.
+                if (animal.id === "elephant") {
+                    hitMeshes.push(addMesh(head, new THREE.SphereGeometry(0.36, 14, 10), material("#d5d5c9"), -0.5, -0.08, 0.02, 0.8, 1.25, 0.25));
+                    hitMeshes.push(addMesh(head, new THREE.SphereGeometry(0.36, 14, 10), material("#d5d5c9"), 0.5, -0.08, 0.02, 0.8, 1.25, 0.25));
+                    const trunkCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.18, 0.48), new THREE.Vector3(0, -0.42, 0.72), new THREE.Vector3(0.04, -0.7, 0.73), new THREE.Vector3(0.17, -0.78, 0.58)]);
+                    hitMeshes.push(addMesh(head, new THREE.TubeGeometry(trunkCurve, 18, 0.12, 10, false), coat, 0, 0, 0));
+                    addMesh(head, new THREE.ConeGeometry(0.11, 0.2, 8), cream, -0.16, -0.35, 0.55).rotation.x = Math.PI / 2;
+                    addMesh(head, new THREE.ConeGeometry(0.11, 0.2, 8), cream, 0.16, -0.35, 0.55).rotation.x = Math.PI / 2;
+                } else if (animal.id === "jaguar") {
+                    addMesh(head, new THREE.ConeGeometry(0.17, 0.25, 4), coat, -0.28, 0.32, 0.02);
+                    addMesh(head, new THREE.ConeGeometry(0.17, 0.25, 4), coat, 0.28, 0.32, 0.02);
+                    const spotMat = material("#342b22");
+                    for (let i = 0; i < 9; i++) {
+                        const x = ((i % 3) - 1) * 0.3;
+                        const y = 1.0 + Math.floor(i / 3) * 0.24;
+                        for (const side of [-1, 1]) {
+                            const rosette = addMesh(root, new THREE.TorusGeometry(0.09, 0.025, 6, 10), spotMat, x, y, side * 0.76);
+                            if (i % 3 === 0) rosette.scale.set(0.75, 1.2, 1);
+                        }
+                    }
+                    addMesh(head, new THREE.SphereGeometry(0.23, 12, 9), cream, 0, -0.18, 0.43, 1.0, 0.72, 0.72);
+                    addMesh(head, new THREE.SphereGeometry(0.08, 8, 6), black, 0, -0.07, 0.59);
+                    const tail = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.9, -0.62), new THREE.Vector3(0.05, 1.0, -1.05), new THREE.Vector3(0.22, 0.88, -1.35), new THREE.Vector3(0.14, 0.66, -1.55)]);
+                    addMesh(root, new THREE.TubeGeometry(tail, 18, 0.075, 8, false), coat, 0, 0, 0);
+                } else if (animal.id === "gorilla") {
+                    addMesh(root, new THREE.SphereGeometry(0.36, 14, 10), material("#747681"), 0, 1.02, 0.63, 1.25, 0.8, 0.38);
+                    for (const side of [-1, 1]) {
+                        const x = side * 0.68;
+                        hitMeshes.push(addMesh(root, new THREE.SphereGeometry(0.34, 14, 10), coat, x, 1.22, 0.18, 1.12, 1.25, 1.0));
+                        const arm = addMesh(root, new THREE.CapsuleGeometry(0.2, 0.62, 5, 10), coat, side * 0.86, 0.66, 0.38);
+                        hitMeshes.push(arm);
+                        arm.rotation.z = -side * 0.12;
+                        root.userData.arms.push(arm);
+                        hitMeshes.push(addMesh(root, new THREE.SphereGeometry(0.24, 12, 9), dark, side * 0.9, 0.2, 0.5, 1.15, 0.8, 1.3));
+                        for (let finger = 0; finger < 3; finger++) {
+                            const knuckle = addMesh(root, new THREE.CapsuleGeometry(0.045, 0.11, 3, 6), dark, side * 0.9 + (finger - 1) * 0.095, 0.08, 0.68);
+                            knuckle.rotation.x = Math.PI / 2;
+                        }
+                    }
+                    addMesh(head, new THREE.SphereGeometry(0.29, 10, 8), dark, 0, -0.12, 0.42, 1.2, 0.75, 0.5);
+                    addMesh(head, new THREE.SphereGeometry(0.09, 8, 6), black, -0.15, -0.12, 0.66);
+                    addMesh(head, new THREE.SphereGeometry(0.09, 8, 6), black, 0.15, -0.12, 0.66);
+                } else if (animal.id === "giraffe") {
+                    // A long, gently forward neck connects the tall head to the shoulders.
+                    const neck = addHitMesh(root, new THREE.CylinderGeometry(0.14, 0.28, 1.55, 16), coat, 0, 2.08, 0.5);
+                    neck.rotation.x = -0.05;
+                    addMesh(head, new THREE.SphereGeometry(0.16, 10, 8), coat, -0.39, 0.08, 0.03, 1.3, 0.72, 0.5);
+                    addMesh(head, new THREE.SphereGeometry(0.16, 10, 8), coat, 0.39, 0.08, 0.03, 1.3, 0.72, 0.5);
+                    addMesh(head, new THREE.SphereGeometry(0.2, 12, 9), material("#d9aa49"), 0, -0.17, 0.43, 0.85, 0.62, 1.25);
+                    addMesh(head, new THREE.SphereGeometry(0.045, 8, 6), black, 0, -0.1, 0.62);
+                    addMesh(head, new THREE.ConeGeometry(0.08, 0.24, 7), dark, -0.16, 0.45, 0.06);
+                    addMesh(head, new THREE.ConeGeometry(0.08, 0.24, 7), dark, 0.16, 0.45, 0.06);
+                    addMesh(head, new THREE.SphereGeometry(0.09, 8, 6), material("#e2bd7c"), -0.16, 0.55, 0.06);
+                    addMesh(head, new THREE.SphereGeometry(0.09, 8, 6), material("#e2bd7c"), 0.16, 0.55, 0.06);
+                    const patch = material("#6d4c2d");
+                    for (let i = 0; i < 8; i++) {
+                        const px = ((i % 2) * 0.36) - 0.18;
+                        const py = 1.24 + Math.floor(i / 2) * 0.18;
+                        addMesh(root, new THREE.SphereGeometry(0.075, 7, 6), patch, px, py, 0.58);
+                        addMesh(root, new THREE.SphereGeometry(0.075, 7, 6), patch, px, py, -0.58);
+                    }
+                    for (let i = 0; i < 5; i++) {
+                        const neckSpot = addMesh(root, new THREE.SphereGeometry(0.055, 7, 6), patch, (i % 2 ? -1 : 1) * 0.1, 1.52 + i * 0.19, 0.64);
+                        neckSpot.scale.set(0.8, 1.15, 0.6);
+                    }
+                } else if (animal.id === "lion") {
+                    const mane = material("#9a5427");
+                    addHitMesh(head, new THREE.SphereGeometry(0.58, 16, 12), mane, 0, 0, 0.03);
+                    for (let tuft = 0; tuft < 8; tuft++) {
+                        const angle = tuft * Math.PI / 4;
+                        addMesh(head, new THREE.SphereGeometry(0.2, 9, 7), mane, Math.cos(angle) * 0.46, Math.sin(angle) * 0.43, 0.06, 1, 1.2, 0.85);
+                    }
+                    addMesh(head, new THREE.SphereGeometry(0.32, 12, 9), material("#e9bd72"), 0, -0.08, 0.4);
+                    addMesh(head, new THREE.ConeGeometry(0.15, 0.23, 5), material("#9a5427"), -0.28, 0.38, 0.02);
+                    addMesh(head, new THREE.ConeGeometry(0.15, 0.23, 5), material("#9a5427"), 0.28, 0.38, 0.02);
+                    addMesh(head, new THREE.SphereGeometry(0.08, 10, 7), eye, -0.16, 0.08, 0.66);
+                    addMesh(head, new THREE.SphereGeometry(0.08, 10, 7), eye, 0.16, 0.08, 0.66);
+                    addMesh(head, new THREE.SphereGeometry(0.035, 8, 6), black, -0.16, 0.08, 0.72);
+                    addMesh(head, new THREE.SphereGeometry(0.035, 8, 6), black, 0.16, 0.08, 0.72);
+                    addMesh(head, new THREE.SphereGeometry(0.16, 10, 8), material("#f1d194"), 0, -0.27, 0.65, 1.35, 0.72, 0.75);
+                    addMesh(head, new THREE.SphereGeometry(0.075, 8, 6), black, 0, -0.11, 0.75);
+                    const tail = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.75, -0.58), new THREE.Vector3(0, 0.85, -1.0), new THREE.Vector3(-0.15, 0.72, -1.3)]);
+                    addMesh(root, new THREE.TubeGeometry(tail, 16, 0.065, 7, false), coat, 0, 0, 0);
+                    addMesh(root, new THREE.ConeGeometry(0.12, 0.28, 6), material("#392c24"), -0.15, 0.72, -1.28).rotation.x = -Math.PI / 2;
+                } else if (animal.id === "ostrich") {
+                    addHitMesh(root, new THREE.CylinderGeometry(0.13, 0.2, 1.35, 10), coat, 0, 1.72, 0.4);
+                    addMesh(head, new THREE.ConeGeometry(0.1, 0.32, 7), material("#e8b84f"), 0, -0.26, 0.48).rotation.x = Math.PI / 2;
+                    for (const x of [-0.12, 0.12]) addMesh(head, new THREE.ConeGeometry(0.035, 0.26, 6), dark, x, 0.39, -0.08);
+                    const featherColors = ["#8a725b", "#b9a17c", "#59483c"];
+                    for (const side of [-1, 1]) {
+                        for (let feather = 0; feather < 4; feather++) {
+                            const plume = addMesh(root, new THREE.SphereGeometry(0.16, 9, 7), material(featherColors[feather % featherColors.length]), side * (0.46 + feather * 0.06), 1.0 + feather * 0.1, -0.05, 0.72, 1.6, 0.72);
+                            plume.rotation.z = side * -0.18;
+                        }
+                    }
+                    for (let feather = 0; feather < 3; feather++) {
+                        const tailFeather = addMesh(root, new THREE.ConeGeometry(0.13, 0.62, 7), material(featherColors[feather]), (feather - 1) * 0.16, 1.15, -0.76);
+                        tailFeather.rotation.x = -0.95;
+                    }
+                } else if (animal.id === "hippo") {
+                    addHitMesh(head, new THREE.SphereGeometry(0.4, 12, 9), material("#aa98ae"), 0, -0.18, 0.35, 1.25, 0.72, 1.15);
+                    addMesh(head, new THREE.SphereGeometry(0.075, 8, 6), black, -0.18, -0.19, 0.72);
+                    addMesh(head, new THREE.SphereGeometry(0.075, 8, 6), black, 0.18, -0.19, 0.72);
+                    addMesh(head, new THREE.SphereGeometry(0.045, 8, 6), black, -0.18, -0.18, 0.79);
+                    addMesh(head, new THREE.SphereGeometry(0.045, 8, 6), black, 0.18, -0.18, 0.79);
+                }
+                const label = makeLabel(fighter.isPlayer ? `${animal.name} - YOU` : animal.name, fighter.isPlayer ? "#d9ff83" : "#fff4d1");
+                label.position.set(0, animal.id === "giraffe" ? 3.75 : animal.id === "ostrich" ? 3.2 : 2.35, 0);
+                root.add(label);
+                root.userData.label = label;
+                root.userData.fighter = fighter;
+                root.userData.hitMeshes = hitMeshes;
+                hitMeshes.forEach((object) => { object.userData.fighter = fighter; });
+                return root;
+            }
+
+            function addArenaDecor() {
+                scene.background = new THREE.Color("#b5cbae");
+                scene.fog = new THREE.Fog("#b6c99d", 69, 156);
+                scene.add(new THREE.HemisphereLight("#dbe7e6", "#766c58", 1.7));
+                const sun = new THREE.DirectionalLight("#e4e6dc", 1.9);
+                sun.position.set(-9, 18, -5);
+                sun.castShadow = true;
+                sun.shadow.mapSize.set(1024, 1024);
+                scene.add(sun);
+                addMesh(scene, new THREE.CylinderGeometry(49.5, 49.5, 0.5, 96), material("#899b57"), 0, -0.3, 0);
+                addMesh(scene, new THREE.CylinderGeometry(50.1, 50.1, 0.24, 96, 1, true), material("#587a49"), 0, 0.08, 0);
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(50.1, 0.39, 10, 144), material("#edc05c"));
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = 0.3;
+                scene.add(ring);
+                for (let i = 0; i < 32; i++) {
+                    const angle = i / 32 * Math.PI * 2;
+                    const post = addMesh(scene, new THREE.CylinderGeometry(0.15, 0.2, 1.2, 8), material("#536f51"), Math.cos(angle) * 49.2, 0.6, Math.sin(angle) * 49.2);
+                    post.rotation.z = Math.sin(angle * 3) * 0.035;
+                }
+                // Trees, boulders, and scrub create visible depth cues around the arena.
+                for (let i = 0; i < 24; i++) {
+                    const angle = i * 2.399;
+                    const distance = 44.5 + (i % 4) * 1.1;
+                    const x = Math.cos(angle) * distance;
+                    const z = Math.sin(angle) * distance;
+                    if (i % 3 === 0) {
+                        const tree = new THREE.Group();
+                        tree.position.set(x, 0, z);
+                        addMesh(tree, new THREE.CylinderGeometry(0.2, 0.4, 3.2, 12), material("#72553a"), 0, 1.6, 0);
+                        for (let branchIndex = 0; branchIndex < 4; branchIndex++) {
+                            const branchAngle = branchIndex * Math.PI / 2;
+                            const branch = addMesh(tree, new THREE.CylinderGeometry(0.055, 0.12, 1.75, 8), material("#806044"), Math.sin(branchAngle) * 0.64, 2.65, Math.cos(branchAngle) * 0.64);
+                            branch.rotation.z = -Math.cos(branchAngle) * 0.58;
+                            branch.rotation.x = Math.sin(branchAngle) * 0.58;
+                        }
+                        const canopy = material(i % 2 ? "#4c8046" : "#648d4b");
+                        addMesh(tree, new THREE.SphereGeometry(1, 16, 10), canopy, 0, 3.25, 0, 2.4, 0.52, 1.8);
+                        addMesh(tree, new THREE.SphereGeometry(0.72, 12, 8), material("#789251"), -0.9, 3.16, 0.2, 1.4, 0.55, 1.2);
+                        addMesh(tree, new THREE.SphereGeometry(0.75, 12, 8), canopy, 0.95, 3.15, -0.18, 1.4, 0.56, 1.2);
+                        scene.add(tree);
+                    } else {
+                        addMesh(scene, new THREE.DodecahedronGeometry(0.65 + (i % 3) * 0.18, 0), material(i % 2 ? "#8d8b70" : "#94856c"), x, 0.45, z, 1.4, 0.85, 1.0);
+                    }
+                }
+
+                // These trees sit inside the play area. Their trunks block movement
+                // and shots, so players have to move around them for a clear lane.
+                const treePositions = [
+                    [-21, -12], [21, -12], [0, -27], [-13.5, 15], [13.5, 15],
+                    [-25, -5], [25, -5], [-20, 21], [20, 21], [-8, 29], [8, 29], [0, 17],
+                    [-8, -19], [8, -19], [-30, 14], [30, 14], [-32, -12], [32, -12],
+                    [-14, 28], [14, 28], [-32, 0], [32, 0]
+                ];
+                for (const [x, z] of treePositions) {
+                    const tree = new THREE.Group();
+                    tree.position.set(x, 0, z);
+                    const bark = material("#765238");
+                    const barkLight = material("#896744");
+                    addMesh(tree, new THREE.CylinderGeometry(0.22, 0.48, 3.8, 12), bark, 0, 1.9, 0);
+                    addMesh(tree, new THREE.CylinderGeometry(0.3, 0.53, 0.34, 12), barkLight, 0, 0.18, 0);
+                    for (let branchIndex = 0; branchIndex < 4; branchIndex++) {
+                        const angle = branchIndex * Math.PI / 2;
+                        const branch = addMesh(tree, new THREE.CylinderGeometry(0.07, 0.14, 2.15, 8), barkLight, Math.sin(angle) * 0.83, 3.05, Math.cos(angle) * 0.83);
+                        branch.rotation.z = -Math.cos(angle) * 0.62;
+                        branch.rotation.x = Math.sin(angle) * 0.62;
+                    }
+                    const foliageA = material("#477a3e");
+                    const foliageB = material("#619044");
+                    const foliageC = material("#7b9e49");
+                    addMesh(tree, new THREE.SphereGeometry(1.2, 16, 10), foliageA, 0, 4.05, 0, 2.5, 0.62, 1.75);
+                    addMesh(tree, new THREE.SphereGeometry(0.85, 14, 9), foliageB, -1.05, 3.9, 0.18, 1.45, 0.68, 1.25);
+                    addMesh(tree, new THREE.SphereGeometry(0.88, 14, 9), foliageC, 1.05, 3.92, -0.12, 1.5, 0.7, 1.3);
+                    addMesh(tree, new THREE.SphereGeometry(0.72, 12, 8), foliageB, 0.1, 4.02, 1.05, 1.35, 0.66, 1.2);
+                    scene.add(tree);
+                    tree.traverse((object) => {
+                        if (object.isMesh) {
+                            object.userData.obstacleType = "tree";
+                            obstacleMeshes.push(object);
+                        }
+                    });
+                    arenaObstacles.push({ x, z, radius: 0.82, solid: true, blocksShots: true });
+                }
+
+                // Tall grass makes several low cover patches without trapping players.
+                const grassPositions = [
+                    [-9, 12], [9, 12], [-15, 3], [15, 3], [-6, -15], [9, -21], [21, 6], [-21, 9],
+                    [0, 27], [0, -19], [-26, -17], [27, 17], [-29, 8], [29, -8],
+                    [-18, -25], [18, -25], [-35, 18], [35, 18], [-37, -5], [37, -5],
+                    [-4, 19], [4, 19], [-22, 27], [22, 27], [-34, -20], [34, -20],
+                    [-12, -4], [12, -4], [-2, -33], [2, -33]
+                ];
+                const grassColors = ["#638c3a", "#7fa342", "#9caf4c"];
+                const grassMaterials = grassColors.map((color) => material(color));
+                const grassBladeGeometry = new THREE.ConeGeometry(0.12, 1, 5);
+                for (const [x, z] of grassPositions) {
+                    const patch = new THREE.Group();
+                    patch.position.set(x, 0, z);
+                    for (let blade = 0; blade < 15; blade++) {
+                        const angle = blade * 2.4;
+                        const distance = 0.12 + (blade % 4) * 0.11;
+                        const height = 1.05 + (blade % 3) * 0.25;
+                        const leaf = addMesh(patch, grassBladeGeometry, grassMaterials[blade % grassMaterials.length], Math.cos(angle) * distance, height * 0.48, Math.sin(angle) * distance, 1, height, 1);
+                        leaf.rotation.z = Math.cos(angle) * 0.17;
+                        leaf.rotation.x = Math.sin(angle) * 0.17;
+                    }
+                    scene.add(patch);
+                    patch.traverse((object) => {
+                        if (object.isMesh) {
+                            object.userData.obstacleType = "grass";
+                            obstacleMeshes.push(object);
+                        }
+                    });
+                    arenaObstacles.push({ x, z, radius: 0.48, solid: true, type: "grass", blocksShots: true });
+                }
+            }
+
+            function addLightRain() {
+                const count = 450;
+                const positions = new Float32Array(count * 6);
+                rainDrops = [];
+                for (let i = 0; i < count; i++) {
+                    const drop = { x: (Math.random() - 0.5) * 102, y: Math.random() * 15, z: (Math.random() - 0.5) * 102 };
+                    rainDrops.push(drop);
+                    const offset = i * 6;
+                    positions[offset] = drop.x;
+                    positions[offset + 1] = drop.y;
+                    positions[offset + 2] = drop.z;
+                    positions[offset + 3] = drop.x - 0.035;
+                    positions[offset + 4] = drop.y - 0.38;
+                    positions[offset + 5] = drop.z + 0.025;
+                }
+                const geometry = new THREE.BufferGeometry();
+                geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+                const rainMaterial = new THREE.LineBasicMaterial({ color: "#e2edf0", transparent: true, opacity: 0.26 });
+                rainMesh = new THREE.LineSegments(geometry, rainMaterial);
+                rainMesh.frustumCulled = false;
+                rainMesh.renderOrder = 3;
+                scene.add(rainMesh);
+                rainLastTime = Date.now();
+            }
+
+            function createBlaster(accent, animalId) {
+                const gun = new THREE.Group();
+                const dark = material("#25332f", 0.4);
+                const metal = material("#75877c", 0.32);
+                const glow = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.15, metalness: 0.28, roughness: 0.3 });
+                addMesh(gun, new THREE.BoxGeometry(0.36, 0.23, 0.58), dark, 0, 0, 0);
+                addMesh(gun, new THREE.BoxGeometry(0.28, 0.1, 0.28), material(accent, 0.38), 0, 0.16, -0.12);
+                const barrel = addMesh(gun, new THREE.CylinderGeometry(0.075, 0.12, 0.66, 12), metal, 0, 0, -0.47);
+                barrel.rotation.x = Math.PI / 2;
+                const muzzle = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 8, 16), glow);
+                muzzle.position.set(0, 0, -0.8);
+                gun.add(muzzle);
+                const cell = addMesh(gun, new THREE.CylinderGeometry(0.07, 0.07, 0.24, 10), glow, 0, 0.19, 0.08);
+                cell.rotation.z = Math.PI / 2;
+                addMesh(gun, new THREE.BoxGeometry(0.12, 0.25, 0.17), dark, 0, -0.21, 0.1);
+                addMesh(gun, new THREE.BoxGeometry(0.42, 0.045, 0.11), material(accent, 0.35), 0, 0.07, 0.21);
+                if (animalId === "giraffe" || animalId === "jaguar") {
+                    addMesh(gun, new THREE.BoxGeometry(0.12, 0.16, 0.26), dark, 0, 0.28, -0.12);
+                    addMesh(gun, new THREE.BoxGeometry(0.045, 0.1, 0.08), glow, 0, 0.39, -0.12);
+                }
+                if (animalId === "hippo" || animalId === "elephant") {
+                    for (const side of [-1, 1]) {
+                        const sideBarrel = addMesh(gun, new THREE.CylinderGeometry(0.055, 0.07, 0.38, 10), glow, side * 0.17, 0.01, -0.42);
+                        sideBarrel.rotation.x = Math.PI / 2;
+                    }
+                }
+                if (animalId === "ostrich") {
+                    for (const side of [-1, 1]) {
+                        const rapidBarrel = addMesh(gun, new THREE.CylinderGeometry(0.04, 0.05, 0.52, 8), glow, side * 0.11, -0.02, -0.43);
+                        rapidBarrel.rotation.x = Math.PI / 2;
+                    }
+                }
+                return gun;
+            }
+
+            function rebuildWeaponModel(animal) {
+                if (!camera) return;
+                if (weaponModel) {
+                    camera.remove(weaponModel);
+                    weaponModel.traverse((part) => {
+                        if (part.geometry) part.geometry.dispose();
+                        if (part.material) {
+                            const materials = Array.isArray(part.material) ? part.material : [part.material];
+                            materials.forEach((partMaterial) => partMaterial.dispose());
+                        }
+                    });
+                }
+                weaponModel = new THREE.Group();
+                if (animal.id === "gorilla") {
+                    for (const side of [-1, 1]) {
+                        const gun = createBlaster(animal.color, animal.id);
+                        gun.position.set(side * 0.38, 0, 0);
+                        // Angle the twin barrels slightly inward so both line up with the center reticle.
+                        gun.rotation.y = side * 0.035;
+                        gun.scale.setScalar(0.78);
+                        weaponModel.add(gun);
+                    }
+                } else {
+                    const gun = createBlaster(animal.color, animal.id);
+                    if (animal.id === "elephant" || animal.id === "hippo") gun.scale.set(1.15, 1.12, 1.08);
+                    if (animal.id === "jaguar" || animal.id === "giraffe") gun.scale.set(0.88, 0.9, 1.2);
+                    weaponModel.add(gun);
+                }
+                weaponModel.position.set(animal.id === "gorilla" ? 0 : 0.42, -0.4, -0.82);
+                camera.add(weaponModel);
+            }
+
+            function initialize3D() {
+                renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+                renderer.outputColorSpace = THREE.SRGBColorSpace;
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                renderer.setClearColor("#9fc7c6");
+                scene = new THREE.Scene();
+                camera = new THREE.PerspectiveCamera(72, 1, 0.1, 90);
+                camera.position.set(0, 1.7, 0);
+                scene.add(camera);
+                addArenaDecor();
+                addLightRain();
+                rebuildWeaponModel(chosenAnimal());
+                resizeArena();
+            }
+
+            function chosenAnimal() {
+                return animals.find((animal) => animal.id === picker.value) || animals[0];
+            }
+
+            function updateLoadout() {
+                const animal = chosenAnimal();
+                ui.loadoutIcon.textContent = animal.badge;
+                ui.loadoutName.textContent = animal.name;
+                ui.weaponName.textContent = animal.weapon;
+                ui.weaponDescription.textContent = animal.description;
+                ui.overlayIcon.textContent = `${animal.name} CHAMPION`;
+                if (camera) rebuildWeaponModel(animal);
+            }
+
+            function createFighter(animal, index, isPlayer) {
+                const angle = (index / animals.length) * Math.PI * 2;
+                const radius = 33.6;
+                const x = Math.sin(angle) * radius;
+                const z = Math.cos(angle) * radius;
+                return {
+                    animal,
+                    x,
+                    z,
+                    yaw: Math.atan2(-x, -z),
+                    pitch: 0,
+                    alive: true,
+                    deathAnimation: 0,
+                    deathDirection: Math.random() < 0.5 ? -1 : 1,
+                    isPlayer,
+                    cooldown: 0,
+                    bob: Math.random() * Math.PI * 2,
+                    strafe: Math.random() < 0.5 ? -1 : 1
+                };
+            }
+
+            function setupRound() {
+                const selected = chosenAnimal();
+                const playerSeat = animals.findIndex((animal) => animal.id === selected.id);
+                player = createFighter(selected, playerSeat, true);
+                fighters = animals.map((animal, seat) => animal.id === selected.id ? player : createFighter(animal, seat, false));
+                effects = [];
+                countdown = 3.0;
+                gracePeriod = 5.0;
+                countdownStep = 4;
+                shotFlash = 0;
+                hitFlash = 0;
+                knockoutFlash = 0;
+                phase = "countdown";
+                picker.disabled = true;
+                ui.round.textContent = String(round);
+                ui.status.textContent = "GET READY";
+                ui.alive.textContent = "7";
+                overlay.hidden = true;
+                updateLoadout();
+                renderScores();
+                safeRender();
+            }
+
+            function beginMatch() {
+                getAudioContext();
+                playTone(392, 588, 0.18, 0.025, "sine");
+                scores = Object.fromEntries(animals.map((animal) => [animal.id, 0]));
+                round = 1;
+                updateLoadout();
+                setupRound();
+            }
+
+            function showOverlay(kind, winner) {
+                overlay.hidden = false;
+                if (kind === "ready") {
+                    ui.overlayEyebrow.textContent = "Pick your champion";
+                    ui.overlayTitle.textContent = "Ready for the arena?";
+                    ui.overlayMessage.textContent = "Choose an animal and start the match. Each round opens with a 3-second countdown and a 5-second safety shield. Each champion has one life; the last one standing earns the round. First to five wins takes the trophy.";
+                    ui.overlayButton.textContent = "Enter the arena";
+                    ui.overlayButton.className = "primary-button";
+                    return;
+                }
+                if (kind === "round") {
+                    ui.overlayIcon.textContent = `${winner.animal.name} WINS`;
+                    ui.overlayEyebrow.textContent = "Round complete";
+                    ui.overlayTitle.textContent = `${winner.animal.name} takes the round!`;
+                    ui.overlayMessage.textContent = `${winner.animal.name} earns a point. First champion to 5 round wins takes the Safari Showdown trophy.`;
+                    ui.overlayButton.textContent = "Next round";
+                    ui.overlayButton.className = "secondary-button";
+                    return;
+                }
+                ui.overlayIcon.textContent = `${winner.animal.name} WINS`;
+                ui.overlayEyebrow.textContent = "Match champion";
+                ui.overlayTitle.textContent = `${winner.animal.name} wins Safari Showdown!`;
+                ui.overlayMessage.textContent = `With 5 round wins, ${winner.animal.name} is the arena champion. Fancy a rematch?`;
+                ui.overlayButton.textContent = "Play again";
+                ui.overlayButton.className = "primary-button";
+            }
+
+            function endRound(winner) {
+                if (phase !== "active") return;
+                phase = "round-over";
+                scores[winner.animal.id] += 1;
+                picker.disabled = false;
+                renderScores();
+                if (scores[winner.animal.id] >= 5) {
+                    phase = "match-over";
+                    playSound("match-win");
+                    showOverlay("match", winner);
+                } else {
+                    playSound("round-win");
+                    showOverlay("round", winner);
+                }
+            }
+
+            function livingFighters() {
+                return fighters.filter((fighter) => fighter.alive);
+            }
+
+            function eliminateFighter(target, shooter) {
+                if (!target.alive || phase !== "active") return;
+                if (gracePeriod > 0 && phase === "active") {
+                    feedMessage = "Grace period: no champion can be knocked out yet.";
+                    ui.status.textContent = "SAFE PERIOD";
+                    return;
+                }
+                target.alive = false;
+                target.deathAnimation = 0.72;
+                effects.push({ x: target.x, z: target.z, life: 0.65, maxLife: 0.65, color: "#d9363e", kind: "splat" });
+                playSound("knockout", !target.isPlayer);
+                if (target.isPlayer) knockoutFlash = 0.65;
+                feedMessage = `${target.animal.name} knocked out by ${shooter.animal.name}`;
+                ui.status.textContent = feedMessage.toUpperCase();
+                const remaining = livingFighters();
+                ui.alive.textContent = String(remaining.length);
+                if (remaining.length === 1) endRound(remaining[0]);
+            }
+
+            function angleDifference(a, b) {
+                let difference = (a - b + Math.PI) % (Math.PI * 2);
+                if (difference < 0) difference += Math.PI * 2;
+                return difference - Math.PI;
+            }
+
+            function firePlayer() {
+                if (phase !== "active" || !player || !player.alive || player.cooldown > 0) return;
+                const weapon = player.animal;
+                player.cooldown = weapon.cooldown;
+                shotFlash = 0.16;
+                missFlash = 0;
+                playSound("shot");
+                let best = null;
+                if (camera && scene) {
+                    scene.updateMatrixWorld(true);
+                    camera.updateMatrixWorld(true);
+                    const canvasRect = canvas.getBoundingClientRect();
+                    const reticleRect = ui.reticle.getBoundingClientRect();
+                    const reticleX = reticleRect.left + reticleRect.width / 2;
+                    const reticleY = reticleRect.top + reticleRect.height / 2;
+                    aimPoint.set(
+                        ((reticleX - canvasRect.left) / canvasRect.width) * 2 - 1,
+                        -((reticleY - canvasRect.top) / canvasRect.height) * 2 + 1
+                    );
+                    aimRaycaster.setFromCamera(aimPoint, camera);
+                    aimRaycaster.near = 0;
+                    aimRaycaster.far = weapon.range;
+                    const hitMeshes = [];
+                    for (const target of fighters) {
+                        if (target === player || !target.alive) continue;
+                        const model = fighterModels.get(target);
+                        if (model && model.visible) hitMeshes.push(...model.userData.hitMeshes);
+                    }
+                    const intersections = aimRaycaster.intersectObjects([...hitMeshes, ...obstacleMeshes], false);
+                    for (const intersection of intersections) {
+                        if (intersection.distance > weapon.range) break;
+                        const target = intersection.object.userData.fighter;
+                        if (target && target.alive && target !== player) {
+                            best = target;
+                            break;
+                        }
+                        if (intersection.object.userData.obstacleType === "grass" && ["elephant", "giraffe"].includes(weapon.id)) continue;
+                        // The first actual surface hit decides whether the shot lands.
+                        break;
+                    }
+                }
+                effects.push({ x: player.x + Math.sin(player.yaw) * 1.5, z: player.z + Math.cos(player.yaw) * 1.5, life: 0.22, maxLife: 0.22, color: weapon.color, muzzle: true });
+                if (best) {
+                    hitFlash = 0.24;
+                    if (gracePeriod > 0) {
+                        ui.shotFeedback.textContent = `SHIELDED! ${best.animal.name} is safe`;
+                        ui.shotFeedback.className = "shot-feedback visible";
+                        effects.push({ x: best.x, z: best.z, life: 0.36, maxLife: 0.36, color: "#8ceafa", kind: "shield" });
+                    } else {
+                        ui.shotFeedback.textContent = `HIT! ${best.animal.name} knocked out`;
+                        ui.shotFeedback.className = "shot-feedback visible hit";
+                        effects.push({ x: best.x, z: best.z, life: 0.48, maxLife: 0.48, color: "#d9363e", kind: "splat" });
+                        playSound("hit");
+                        eliminateFighter(best, player);
+                    }
+                } else {
+                    feedMessage = "Shot missed! Line up another one.";
+                    missFlash = 0.2;
+                    ui.shotFeedback.textContent = "MISS - adjust your aim";
+                    ui.shotFeedback.className = "shot-feedback visible miss";
+                    ui.status.textContent = feedMessage.toUpperCase();
+                }
+                window.clearTimeout(feedbackTimer);
+                feedbackTimer = window.setTimeout(() => ui.shotFeedback.classList.remove("visible"), 900);
+                safeRender();
+            }
+
+            function nearestTarget(fighter) {
+                let target = null;
+                let bestDistance = Infinity;
+                for (const candidate of fighters) {
+                    if (!candidate.alive || candidate === fighter) continue;
+                    const distance = Math.hypot(candidate.x - fighter.x, candidate.z - fighter.z);
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        target = candidate;
+                    }
+                }
+                return target ? { fighter: target, distance: bestDistance } : null;
+            }
+
+            function updateBots(dt) {
+                for (const fighter of fighters) {
+                    if (!fighter.alive || fighter.isPlayer) continue;
+                    const targetInfo = nearestTarget(fighter);
+                    if (!targetInfo) continue;
+                    const target = targetInfo.fighter;
+                    const dx = target.x - fighter.x;
+                    const dz = target.z - fighter.z;
+                    const distance = Math.max(0.01, targetInfo.distance);
+                    const targetYaw = Math.atan2(dx, dz);
+                    fighter.yaw += angleDifference(targetYaw, fighter.yaw) * Math.min(1, dt * 2.6);
+                    fighter.bob += dt * 4;
+
+                    const toward = distance > 6 ? 1 : (distance < 3.2 ? -0.6 : 0.05);
+                    const side = Math.sin(fighter.bob * 0.8) * 0.55 * fighter.strafe;
+                    const moveX = (dx / distance) * toward + Math.cos(fighter.yaw) * side;
+                    const moveZ = (dz / distance) * toward - Math.sin(fighter.yaw) * side;
+                    const moveLength = Math.hypot(moveX, moveZ) || 1;
+                    const speed = 1.45 * (fighter.animal.speed || 1);
+                    fighter.x += (moveX / moveLength) * speed * dt;
+                    fighter.z += (moveZ / moveLength) * speed * dt;
+                    keepInsideArena(fighter);
+
+                    fighter.cooldown -= dt;
+                    if (fighter.cooldown <= 0 && distance <= fighter.animal.range) {
+                        fighter.cooldown = fighter.animal.cooldown * (0.85 + Math.random() * 0.65);
+                        effects.push({ x: fighter.x + Math.sin(fighter.yaw) * 0.8, z: fighter.z + Math.cos(fighter.yaw) * 0.8, life: 0.1, maxLife: 0.1, color: fighter.animal.color, kind: "shot" });
+                        playSound("shot", true);
+                        const aimError = Math.abs(angleDifference(targetYaw, fighter.yaw));
+                        const hitChance = Math.max(0.12, 0.58 - distance * 0.022 - aimError * 0.45);
+                        if (Math.random() < hitChance && hasLineOfSight(fighter, target)) eliminateFighter(target, fighter);
+                    }
+                }
+            }
+
+            function keepInsideArena(fighter) {
+                const clampToRing = () => {
+                    const distance = Math.hypot(fighter.x, fighter.z);
+                    if (distance > ARENA_RADIUS) {
+                        fighter.x = (fighter.x / distance) * ARENA_RADIUS;
+                        fighter.z = (fighter.z / distance) * ARENA_RADIUS;
+                    }
+                };
+                clampToRing();
+                for (const obstacle of arenaObstacles) {
+                    if (!obstacle.solid) continue;
+                    if (obstacle.type === "grass" && ["jaguar", "lion"].includes(fighter.animal.id)) continue;
+                    let dx = fighter.x - obstacle.x;
+                    let dz = fighter.z - obstacle.z;
+                    let distance = Math.hypot(dx, dz);
+                    const minimum = obstacle.radius + 0.48;
+                    if (distance < minimum) {
+                        if (distance < 0.001) { dx = 1; dz = 0; distance = 1; }
+                        fighter.x = obstacle.x + dx / distance * minimum;
+                        fighter.z = obstacle.z + dz / distance * minimum;
+                    }
+                }
+                clampToRing();
+            }
+
+            function hasLineOfSight(shooter, target) {
+                const dx = target.x - shooter.x;
+                const dz = target.z - shooter.z;
+                const lengthSquared = dx * dx + dz * dz;
+                for (const obstacle of arenaObstacles) {
+                    if (!obstacle.blocksShots) continue;
+                    if (obstacle.type === "grass" && ["elephant", "giraffe"].includes(shooter.animal.id)) continue;
+                    const t = ((obstacle.x - shooter.x) * dx + (obstacle.z - shooter.z) * dz) / lengthSquared;
+                    if (t <= 0 || t >= 1) continue;
+                    const nearestX = shooter.x + dx * t;
+                    const nearestZ = shooter.z + dz * t;
+                    if (Math.hypot(nearestX - obstacle.x, nearestZ - obstacle.z) < obstacle.radius) return false;
+                }
+                return true;
+            }
+
+            function updatePlayer(dt) {
+                if (!player || !player.alive) return;
+                player.cooldown = Math.max(0, player.cooldown - dt);
+                let forward = 0;
+                let sideways = 0;
+                if (keys.has("w") || keys.has("arrowup")) forward += 1;
+                if (keys.has("s") || keys.has("arrowdown")) forward -= 1;
+                if (keys.has("d")) sideways -= 1;
+                if (keys.has("a")) sideways += 1;
+                if (keys.has("arrowleft")) player.yaw += dt * 1.9;
+                if (keys.has("arrowright")) player.yaw -= dt * 1.9;
+                const length = Math.hypot(forward, sideways) || 1;
+                forward /= length;
+                sideways /= length;
+                const speed = (keys.has("shift") ? 6.1 : 4.2) * (player.animal.speed || 1);
+                player.x += (Math.sin(player.yaw) * forward + Math.cos(player.yaw) * sideways) * speed * dt;
+                player.z += (Math.cos(player.yaw) * forward - Math.sin(player.yaw) * sideways) * speed * dt;
+                keepInsideArena(player);
+            }
+
+            function sync3DWorld(now) {
+                if (!scene || !renderer || !camera) return;
+                const activeModels = new Set();
+                for (const fighter of fighters) {
+                    if (fighter.isPlayer) continue;
+                    activeModels.add(fighter);
+                    let model = fighterModels.get(fighter);
+                    if (!model) {
+                        model = createAnimalModel(fighter);
+                        fighterModels.set(fighter, model);
+                        scene.add(model);
+                    }
+                    const dying = !fighter.alive && fighter.deathAnimation > 0;
+                    model.visible = fighter.alive || dying;
+                    model.position.set(fighter.x, dying ? -0.08 : 0, fighter.z);
+                    const fallProgress = dying ? 1 - fighter.deathAnimation / 0.72 : 0;
+                    model.rotation.set(0, fighter.yaw, dying ? fighter.deathDirection * Math.min(1, fallProgress * 1.8) * 1.2 : 0);
+                    model.scale.set(1, 1 - fallProgress * 0.14, 1);
+                    const fade = dying ? Math.max(0.12, 1 - Math.max(0, fallProgress - 0.5) * 1.65) : 1;
+                    if (dying) {
+                        model.traverse((part) => {
+                            if (!part.isMesh) return;
+                            const materials = Array.isArray(part.material) ? part.material : [part.material];
+                            materials.forEach((partMaterial) => {
+                                const transparent = fade < 1;
+                                if (partMaterial.transparent !== transparent) {
+                                    partMaterial.transparent = transparent;
+                                    partMaterial.needsUpdate = true;
+                                }
+                                partMaterial.opacity = fade;
+                            });
+                        });
+                    }
+                    const gait = Math.sin(now * 0.009 * (fighter.animal.speed || 1) + fighter.bob) * 0.09;
+                    model.userData.legs.forEach((leg, index) => { leg.rotation.x = (index % 2 ? -1 : 1) * gait; });
+                    model.userData.arms.forEach((arm, index) => { arm.rotation.x = Math.sin(now * 0.006 + fighter.bob + index * Math.PI) * 0.1; });
+                    model.position.y += fighter.alive ? Math.abs(gait) * 0.12 : 0;
+                    model.userData.label.material.opacity = dying ? fade : 0.94;
+                }
+                for (const [fighter, model] of fighterModels) {
+                    if (!activeModels.has(fighter)) {
+                        scene.remove(model);
+                        fighterModels.delete(fighter);
+                    }
+                }
+
+                if (player) {
+                    const playerFall = !player.alive ? Math.min(1, (0.65 - knockoutFlash) / 0.65) : 0;
+                    camera.position.set(player.x, 1.72 - playerFall * 0.7 + (keys.size ? Math.sin(now * 0.014) * 0.035 : 0), player.z);
+                    camera.rotation.set(player.pitch || 0, Math.PI + player.yaw, playerFall * 0.24);
+                    if (weaponModel) {
+                        weaponModel.position.z = -0.82 + shotFlash * 0.9;
+                        weaponModel.rotation.x = shotFlash > 0 ? -shotFlash * 0.8 : 0;
+                    }
+                }
+
+                const livingEffects = new Set(effects);
+                for (const effect of effects) {
+                    let visual = effectModels.get(effect);
+                    if (!visual) {
+                        const group = new THREE.Group();
+                        const color = new THREE.Color(effect.color || "#ffe987");
+                        if (effect.kind === "shot" || effect.muzzle) {
+                            const orb = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), new THREE.MeshBasicMaterial({ color, transparent: true }));
+                            group.add(orb);
+                            const glow = new THREE.PointLight(color, 2, 3);
+                            group.add(glow);
+                        } else {
+                            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.055, 8, 20), new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide }));
+                            group.add(ring);
+                            if (effect.kind === "splat") {
+                                const droplets = [
+                                    [-0.42, 0.16, 0.12], [-0.25, -0.3, 0.1], [0.05, 0.38, 0.13],
+                                    [0.34, 0.24, 0.09], [0.43, -0.17, 0.12], [0.04, -0.45, 0.1]
+                                ];
+                                for (const [x, y, size] of droplets) {
+                                    const drop = new THREE.Mesh(
+                                        new THREE.SphereGeometry(size, 8, 6),
+                                        new THREE.MeshBasicMaterial({ color: x < 0 ? "#b92332" : "#ed4b50", transparent: true })
+                                    );
+                                    drop.position.set(x, y, 0);
+                                    drop.scale.set(1, 1.25, 0.45);
+                                    group.add(drop);
+                                }
+                            } else {
+                                const spark = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: "#fff7cf" }));
+                                group.add(spark);
+                            }
+                        }
+                        visual = group;
+                        effectModels.set(effect, visual);
+                        scene.add(visual);
+                    }
+                    const lifeRatio = Math.max(0, effect.life / effect.maxLife);
+                    visual.position.set(effect.x, effect.muzzle ? 1.45 : 1.05, effect.z);
+                    visual.scale.setScalar(0.7 + (1 - lifeRatio) * (effect.kind === "burst" ? 2.0 : 1.1));
+                    if (effect.kind !== "shot" && !effect.muzzle) visual.lookAt(camera.position);
+                    visual.children.forEach((part) => {
+                        if (part.material && part.material.transparent) part.material.opacity = lifeRatio;
+                    });
+                }
+                for (const [effect, model] of effectModels) {
+                    if (!livingEffects.has(effect)) {
+                        scene.remove(model);
+                        model.traverse((part) => {
+                            if (part.geometry) part.geometry.dispose();
+                            if (part.material) part.material.dispose();
+                        });
+                        effectModels.delete(effect);
+                    }
+                }
+
+                ui.announcement.textContent = phase === "countdown"
+                    ? String(Math.max(1, Math.ceil(countdown)))
+                    : gracePeriod > 0
+                        ? `SAFE ${Math.ceil(gracePeriod)}`
+                        : knockoutFlash > 0 ? "KNOCKED OUT" : "";
+                ui.reticle.classList.toggle("hit", hitFlash > 0);
+                ui.reticle.classList.toggle("miss", missFlash > 0);
+                if (rainMesh) {
+                    const rainDt = Math.min(0.05, Math.max(0, (now - rainLastTime) / 1000 || 0));
+                    rainLastTime = now;
+                    const positions = rainMesh.geometry.attributes.position.array;
+                    rainDrops.forEach((drop, index) => {
+                        drop.y -= rainDt * 7.5;
+                        drop.x -= rainDt * 0.9;
+                        drop.z += rainDt * 0.35;
+                        if (drop.y < -0.5) {
+                            drop.y = 12 + Math.random() * 4;
+                            drop.x = (Math.random() - 0.5) * 102;
+                            drop.z = (Math.random() - 0.5) * 102;
+                        }
+                        const offset = index * 6;
+                        positions[offset] = drop.x;
+                        positions[offset + 1] = drop.y;
+                        positions[offset + 2] = drop.z;
+                        positions[offset + 3] = drop.x - 0.035;
+                        positions[offset + 4] = drop.y - 0.38;
+                        positions[offset + 5] = drop.z + 0.025;
+                    });
+                    rainMesh.geometry.attributes.position.needsUpdate = true;
+                }
+                renderer.render(scene, camera);
+            }
+
+            function renderScores() {
+                ui.scoreList.innerHTML = animals
+                    .map((animal) => {
+                        const isPlayer = player && animal.id === player.animal.id;
+                        return `<li class="${isPlayer ? "player-score" : ""}"><span class="score-name"><span class="animal-mark">${animal.badge}</span>${animal.name}${isPlayer ? " (you)" : ""}</span><span class="score-points">${scores[animal.id]}/5</span></li>`;
+                    })
+                    .join("");
+            }
+
+            function render() {
+                sync3DWorld(Date.now());
+            }
+
+            function showRenderError(error) {
+                console.error("Safari Showdown rendering error:", error);
+                phase = "render-error";
+                ui.status.textContent = "RENDER ERROR";
+                overlay.hidden = false;
+                ui.overlayEyebrow.textContent = "Display issue";
+                ui.overlayTitle.textContent = "The arena could not draw";
+                ui.overlayMessage.textContent = `Browser graphics error: ${error.message}. Try reloading the page or using a current browser.`;
+                ui.overlayMessage.textContent += ` (${error.name || "Error"})`;
+                console.error(error.stack || error);
+                ui.overlayButton.textContent = "Reload page";
+                ui.overlayButton.className = "primary-button";
+                overlayButton.onclick = () => window.location.reload();
+            }
+
+            function safeRender() {
+                try {
+                    render();
+                } catch (error) {
+                    showRenderError(error);
+                }
+            }
+
+            function update(dt) {
+                effects.forEach((effect) => { effect.life -= dt; });
+                effects = effects.filter((effect) => effect.life > 0);
+                fighters.forEach((fighter) => {
+                    if (!fighter.alive) fighter.deathAnimation = Math.max(0, fighter.deathAnimation - dt);
+                });
+                shotFlash = Math.max(0, shotFlash - dt);
+                hitFlash = Math.max(0, hitFlash - dt);
+                missFlash = Math.max(0, missFlash - dt);
+                knockoutFlash = Math.max(0, knockoutFlash - dt);
+                if (gracePeriod > 0 && phase === "active") {
+                    gracePeriod = Math.max(0, gracePeriod - dt);
+                    if (gracePeriod === 0 && phase === "active") ui.status.textContent = "FIRE!";
+                }
+                if (phase === "countdown") {
+                    countdown -= dt;
+                    const step = Math.max(1, Math.ceil(countdown));
+                    if (step !== countdownStep) {
+                        countdownStep = step;
+                        playSound("countdown");
+                    }
+                    if (countdown <= 0) {
+                        phase = "active";
+                        ui.status.textContent = gracePeriod > 0 ? "SAFE PERIOD" : "FIRE!";
+                    }
+                } else if (phase === "active") {
+                    updatePlayer(dt);
+                    updateBots(dt);
+                    ui.alive.textContent = String(livingFighters().length);
+                }
+            }
+
+            function frame(now) {
+                if (phase === "render-error") return;
+                const dt = Math.min(0.04, Math.max(0, (now - lastTime) / 1000 || 0));
+                lastTime = now;
+                try {
+                    update(dt);
+                    safeRender();
+                } catch (error) {
+                    showRenderError(error);
+                    return;
+                }
+                if (now - lastHud > 900) {
+                    renderScores();
+                    lastHud = now;
+                }
+            }
+
+            picker.addEventListener("change", () => {
+                updateLoadout();
+                if (phase === "ready") renderScores();
+            });
+
+            const fullscreenButton = document.getElementById("fullscreen-button");
+            const soundButton = document.getElementById("sound-button");
+            soundButton.addEventListener("click", () => {
+                soundEnabled = !soundEnabled;
+                soundButton.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+                soundButton.setAttribute("aria-pressed", String(soundEnabled));
+                if (soundEnabled) {
+                    getAudioContext();
+                    playTone(660, 880, 0.12, 0.025, "sine");
+                }
+            });
+            function updateFullscreenButton() {
+                fullscreenButton.textContent = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen";
+                resizeArena();
+            }
+            fullscreenButton.addEventListener("click", async () => {
+                try {
+                    if (document.fullscreenElement) await document.exitFullscreen();
+                    else await document.documentElement.requestFullscreen();
+                } catch {
+                    fullscreenButton.textContent = "Use browser fullscreen";
+                }
+            });
+            document.addEventListener("fullscreenchange", updateFullscreenButton);
+
+            function onStart() {
+                ensureGameLoop();
+                if (phase === "match-over") {
+                    beginMatch();
+                } else if (phase === "ready") {
+                    beginMatch();
+                } else if (phase === "round-over") {
+                    round += 1;
+                    setupRound();
+                }
+            }
+
+            startButton.addEventListener("click", () => {
+                if (phase === "ready" || phase === "match-over") onStart();
+                else if (phase === "round-over") onStart();
+            });
+            overlayButton.addEventListener("click", onStart);
+            canvas.addEventListener("click", () => { canvas.focus(); firePlayer(); });
+            document.getElementById("touch-fire").addEventListener("pointerdown", (event) => { event.preventDefault(); firePlayer(); });
+
+            canvas.addEventListener("mouseenter", (event) => {
+                if (phase === "active") aimAtPointer(event);
+            });
+            canvas.addEventListener("mouseleave", centerAimReticle);
+            canvas.addEventListener("mousemove", (event) => {
+                if (player && phase === "active") aimAtPointer(event);
+            });
+            function suppressArenaContextMenu(event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            document.addEventListener("contextmenu", suppressArenaContextMenu, true);
+
+            document.addEventListener("keydown", (event) => {
+                const key = event.key.toLowerCase();
+                if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) event.preventDefault();
+                keys.add(key);
+                if (key === " " && !event.repeat) firePlayer();
+                else if (phase === "active") {
+                    updatePlayer(0.045);
+                    safeRender();
+                }
+            });
+            document.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
+            window.addEventListener("blur", () => { keys.clear(); });
+
+            document.querySelectorAll(".touch-button[data-key]").forEach((button) => {
+                const key = button.dataset.key;
+                button.addEventListener("pointerdown", (event) => {
+                    event.preventDefault();
+                    keys.add(key);
+                    if (phase === "active") updatePlayer(0.08);
+                    safeRender();
+                    button.setPointerCapture(event.pointerId);
+                });
+                button.addEventListener("pointerup", () => keys.delete(key));
+                button.addEventListener("pointercancel", () => keys.delete(key));
+                button.addEventListener("lostpointercapture", () => keys.delete(key));
+            });
+
+            updateLoadout();
+            renderScores();
+            showOverlay("ready");
+            try {
+                initialize3D();
+                safeRender();
+            } catch (error) {
+                showRenderError(error);
+            }
+            window.addEventListener("resize", resizeArena);
+            // Use a timer-driven loop so local preview/webview environments also update.
+            ensureGameLoop();
+        })();
+    </script>
+</body>
+</html>
